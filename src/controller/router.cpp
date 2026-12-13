@@ -1,6 +1,5 @@
 #include "router.h"
 #include "selection.h"
-#include "common/logger.h"
 #include "common/memory.h"
 #include "game/addresses.h"
 #include <MinHook.h>
@@ -65,7 +64,6 @@ struct Router {
     PadHistory pads[XUSER_MAX_COUNT]{};
     ULONGLONG retry[XUSER_MAX_COUNT]{};
     JoystickHistory sticks[maxDirect]{};
-    bool logged = false;
 
     Activity readPad(unsigned slot, ULONGLONG now) noexcept {
         if (now < retry[slot]) return {};
@@ -102,11 +100,6 @@ struct Router {
         auto& selected = field<Bytes>(pad, selectedOffset);
         const unsigned old = devices.index(selected);
         if (old == none) return;
-        if (!logged) {
-            Logger::Write("Gamepad detected. DirectInput=%u, initial=%s%u.", devices.count,
-                old < XUSER_MAX_COUNT ? "X" : "DI", old < XUSER_MAX_COUNT ? old : old - XUSER_MAX_COUNT);
-            logged = true;
-        }
 
         Frame frame{};
         const auto now = GetTickCount64();
@@ -135,10 +128,6 @@ struct Router {
         } else {
             selected = devices.direct[next - XUSER_MAX_COUNT];
         }
-        Logger::Write("Gamepad %s%u -> %s%u (%s).",
-            old < XUSER_MAX_COUNT ? "X" : "DI", old < XUSER_MAX_COUNT ? old : old - XUSER_MAX_COUNT,
-            next < XUSER_MAX_COUNT ? "X" : "DI", next < XUSER_MAX_COUNT ? next : next - XUSER_MAX_COUNT,
-            frame[old].connected ? "activity" : "fallback");
     }
 };
 

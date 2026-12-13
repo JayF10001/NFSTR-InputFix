@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(NFSTR_InputFix VERSION 0.2.1 LANGUAGES C CXX)
+project(NFSTR_InputFix VERSION 0.2.2 LANGUAGES C CXX)
 
 if(NOT WIN32 OR NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
     message(FATAL_ERROR "NFSTR Input Fix requires a Windows x86 toolchain.")
@@ -24,10 +24,8 @@ add_library(NFSTR_input SHARED
     src/controller/router.cpp
     src/bindings/binding_guard.cpp
     src/common/memory.cpp
-    src/common/logger.cpp
 )
 target_include_directories(NFSTR_input PRIVATE src)
-target_compile_definitions(NFSTR_input PRIVATE NFSTR_INPUT_VERSION="${PROJECT_VERSION}")
 target_link_libraries(NFSTR_input PRIVATE minhook xinput9_1_0)
 set_target_properties(NFSTR_input PROPERTIES
     PREFIX "" SUFFIX ".asi" RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"

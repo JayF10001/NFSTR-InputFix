@@ -1,5 +1,4 @@
 #include "binding_guard.h"
-#include "common/logger.h"
 #include "common/memory.h"
 #include "game/addresses.h"
 #include <windows.h>
@@ -37,11 +36,9 @@ void __fastcall save(void* manager, void*, const void* source, const char* key) 
     // restore-defaults path calls the serializer from a different site.
     if (reinterpret_cast<uintptr_t>(_ReturnAddress()) == regularSaveReturn &&
         reinterpret_cast<uintptr_t>(manager) == mappingManager &&
-        reinterpret_cast<uintptr_t>(key) == vehicleName) {
-        if (const auto* other = wrongBindingSource(key, source, findCurrentMap)) {
-            Logger::Write("Bindings: skipped %s -> Vehicle Inputs. Existing profile option retained.", other);
-            return;
-        }
+        reinterpret_cast<uintptr_t>(key) == vehicleName &&
+        wrongBindingSource(key, source, findCurrentMap)) {
+        return;
     }
     originalSave(manager, source, key);
 }

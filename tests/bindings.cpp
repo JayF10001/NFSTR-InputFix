@@ -13,10 +13,8 @@ int main() {
         if (!std::strcmp(name, "air")) return &air;
         return nullptr;
     };
-    const auto* rejected = wrongBindingSource("Vehicle Inputs", &infantry, find);
-    CHECK(rejected && !std::strcmp(rejected, "infantry"));
-    rejected = wrongBindingSource("Vehicle Inputs", &air, find);
-    CHECK(rejected && !std::strcmp(rejected, "air"));
+    CHECK(wrongBindingSource("Vehicle Inputs", &infantry, find));
+    CHECK(wrongBindingSource("Vehicle Inputs", &air, find));
     CHECK(!wrongBindingSource("Vehicle Inputs", &vehicle, find));
     CHECK(!wrongBindingSource("Vehicle Inputs", &edits, find));
     CHECK(!wrongBindingSource("infantry", &infantry, find));

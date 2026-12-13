@@ -1,6 +1,5 @@
 #include "controller/router.h"
 #include "bindings/binding_guard.h"
-#include "common/logger.h"
 #include "common/memory.h"
 #include "game/addresses.h"
 #include <windows.h>
@@ -34,18 +33,9 @@ DWORD WINAPI start(void*) noexcept {
         InterlockedExchange(&status, 2);
         return 0;
     }
-    try {
-        wchar_t path[MAX_PATH]{};
-        const auto length = GetModuleFileNameW(self, path, MAX_PATH);
-        if (length && length < MAX_PATH) Logger::Open(std::wstring(path) + L".log");
-    } catch (...) {
-        OutputDebugStringW(L"NFSTR_input: log unavailable.");
-    }
     const bool initialized = MH_Initialize() == MH_OK;
     const bool ready = initialized && Input::Controller::Install();
     const bool guarded = initialized && Input::Bindings::Install();
-    Logger::Write("NFSTR_input " NFSTR_INPUT_VERSION " gamepad hook %s, binding guard %s.",
-                  ready ? "enabled" : "unavailable", guarded ? "enabled" : "unavailable");
     InterlockedExchange(&status, ready && guarded ? 2 : 3);
     return 0;
 }

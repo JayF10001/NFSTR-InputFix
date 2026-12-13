@@ -9,9 +9,9 @@
 
 1. 退出游戏。首次使用前，建议备份 Windows 文档目录下的 `NFSTR\settings`。
 2. 确认游戏已安装支持 x86 的 Ultimate ASI Loader。将发布包中的 `plugins` 文件夹合并到游戏目录中。升级时覆盖同名插件，避免同时加载两份。
-3. 启动后查看 `plugins\NFSTR_input.asi.log`。最新启动行包含 `gamepad hook enabled, binding guard enabled` 表示两个功能均已启用。若显示 `unavailable`，请检查 EXE 版本和是否有其他插件改写相同入口。
+3. 启动游戏即可使用。插件静默运行，不打开控制台，也不创建或追加日志文件。
 
-卸载时先退出游戏，移走 `plugins\NFSTR_input.asi`。可一并移走同名日志和 `NFSTR_input.MinHook-LICENSE.txt`。
+卸载时先退出游戏，移走 `plugins\NFSTR_input.asi` 和 `plugins\NFSTR_input.MinHook-LICENSE.txt`。
 
 ## 重新绑定按键
 
@@ -19,7 +19,7 @@
 
 用方向键和 Enter 进入 **Settings → Gameplay → Controls**。用左右键选择 Keyboard 或手柄，选中动作，按 Enter 后按下新键。用 Esc 逐级退回主菜单，等待自动保存完成。仅离开 Controls 时，新的绑定可能仍在内存中。
 
-日志出现 `skipped infantry -> Vehicle Inputs` 表示游戏尝试把另一张表写入车辆栏，插件保留了原有选项。正常的车辆改键与主动恢复默认值仍由游戏处理。
+正常的车辆改键与主动恢复默认值仍由游戏处理。
 
 ### 可选的只读检查
 
@@ -34,7 +34,7 @@ py -3 .\tools\inspect-input-bindings.py $body
 
 ## 手柄和版本兼容性
 
-- 支持 4 个 XInput 槽和游戏已枚举的最多 16 个 DirectInput 手柄。日志用 X0 至 X3、DI0 至 DI15 表示这些设备。设备编号与 Windows 列表顺序可能不同。
+- 支持 4 个 XInput 槽和游戏已枚举的最多 16 个 DirectInput 手柄。
 - 同帧多个手柄发生新操作时优先当前手柄。保持按下、松开或摇杆轻微漂移不会触发接管。游戏失去焦点时暂停切换。
 - 空 XInput 槽每 500 毫秒重试。DirectInput 手柄建议在启动前连接，首次采样时请松开摇杆和扳机。独立方向盘通道和其他插件的专属快捷键保持原有行为。
 - 插件会核对进程、映像信息和相关入口指令。已验证的 PC 1.1 EXE 的 SHA-256 为 `61488C6EF13953B92F3B4FAD6E66C3A54D7E0285EB222A0CFF08BC519948A22A`。其他 EXE、实体手柄震动、比赛内驾驶及 DirectInput 热插拔仍需验证。

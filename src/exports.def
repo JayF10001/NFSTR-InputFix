@@ -1,0 +1,4 @@
+LIBRARY NFSTR_input
+EXPORTS
+    InitializeASI
+    GetNFSTRInputState

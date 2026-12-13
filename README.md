@@ -1,47 +1,43 @@
 # NFS The Run Input Fix
 
-适用于《Need for Speed: The Run》PC 1.1 的 Windows x86 插件。一个 `NFSTR_input.asi` 提供两项修复。
+`NFSTR_input.asi` is a 32-bit Windows plugin for *Need for Speed: The Run* PC 1.1. It provides two fixes.
 
-- **多手柄切换**。在要使用的手柄上按键、拨动摇杆或压下扳机即可接管。当前设备断开时自动回退到可用手柄。
-- **按键保存保护**。游戏有时会把其他操作表写入车辆按键栏。插件识别并拦截这次写入，让游戏继续保存进度和正常改键。插件不直接修改存档文件。
+- **Automatic controller switching.** Press a button, move a stick, or squeeze a trigger on the controller you want to use. If the active controller disconnects, the plugin switches to an available one.
+- **Key binding protection.** The game can overwrite vehicle controls with bindings from a different input map. The plugin blocks that write while allowing the game to save progress and intentional binding changes. It never edits save files directly.
 
-## 安装与卸载
+## Installation and removal
 
-1. 退出游戏。首次使用前，建议备份 Windows 文档目录下的 `NFSTR\settings`。
-2. 确认游戏已安装支持 x86 的 Ultimate ASI Loader。将发布包中的 `plugins` 文件夹合并到游戏目录中。升级时覆盖同名插件，避免同时加载两份。
-3. 启动游戏即可使用。插件静默运行，不打开控制台，也不创建或追加日志文件。
+1. Close the game. Before installing for the first time, back up `NFSTR\settings` in your Windows Documents folder.
+2. Make sure the x86 version of Ultimate ASI Loader is installed for the game.
+3. Open the folder containing `Need For Speed The Run.exe`. Create a `plugins` folder there if it doesn't exist, then place `NFSTR_input.asi` inside it. The path relative to the game folder should be `plugins\NFSTR_input.asi`.
+4. Launch the game. The plugin runs silently without opening a console or writing to log files.
 
-卸载时先退出游戏，移走 `plugins\NFSTR_input.asi` 和 `plugins\NFSTR_input.MinHook-LICENSE.txt`。
+To upgrade, replace the existing plugin so the game loads only one copy.
 
-## 重新绑定按键
+To uninstall, close the game and remove `plugins\NFSTR_input.asi`.
 
-保护可以防止已确认的错写。已经被覆盖的自定义键位无法自动还原。原有按键正常时无需重新设置。
+## Rebinding controls
 
-用方向键和 Enter 进入 **Settings → Gameplay → Controls**。用左右键选择 Keyboard 或手柄，选中动作，按 Enter 后按下新键。用 Esc 逐级退回主菜单，等待自动保存完成。仅离开 Controls 时，新的绑定可能仍在内存中。
+The plugin prevents the known overwrite but cannot recover bindings that were already lost. If your controls still work as expected, you can skip this step.
 
-正常的车辆改键与主动恢复默认值仍由游戏处理。
+Use the arrow keys and Enter to open **Settings → Gameplay → Controls**. Press Left or Right to select the keyboard or controller. Select an action, press Enter, then press the new key or button. Press Esc to back out to the main menu and wait for autosave to finish. When you first leave Controls, the new bindings may still be in memory only.
 
-### 可选的只读检查
+The game continues to handle normal changes to vehicle controls and requests to restore defaults.
 
-安装 Python 3 后可从解压目录或仓库根目录运行以下 PowerShell 命令。检查工具无需放进游戏目录，运行插件也无需 Python。
+## Controller support and compatibility
 
-```powershell
-$body = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'NFSTR\settings\PROF_SAVE_body'
-py -3 .\tools\inspect-input-bindings.py $body
-```
+The plugin targets the PC 1.1 x86 layout. It locates code and data relative to the loaded game module, so a different EXE filename, timestamp, or load address alone won't disable it. Each fix checks its own instructions and data before activation. If a check fails, only that fix is skipped.
 
-附加 `--details` 查看每条绑定，附加 `--compare <备份文件路径>` 对照另一份存档。`observed_layout` 为 `Vehicle Inputs` 表示符合已观测的车辆结构，`infantry` 表示与已确认的错表结构一致。`unknown` 表示工具未收录该结构。
+- The plugin supports four XInput slots and up to 16 DirectInput controllers detected by the game.
+- If multiple controllers send new input in the same frame, the active one takes priority. Holding or releasing a button and minor stick drift won't trigger a switch. Switching pauses while the game is out of focus.
+- The plugin checks empty XInput slots every 500 ms. Connect DirectInput controllers before launching the game and leave sticks and triggers at rest during the initial reading.
+- The game's separate steering wheel input and other plugins' hotkeys keep their existing behavior.
 
-## 手柄和版本兼容性
+## Building and testing
 
-- 支持 4 个 XInput 槽和游戏已枚举的最多 16 个 DirectInput 手柄。
-- 同帧多个手柄发生新操作时优先当前手柄。保持按下、松开或摇杆轻微漂移不会触发接管。游戏失去焦点时暂停切换。
-- 空 XInput 槽每 500 毫秒重试。DirectInput 手柄建议在启动前连接，首次采样时请松开摇杆和扳机。独立方向盘通道和其他插件的专属快捷键保持原有行为。
-- 插件会核对进程、映像信息和相关入口指令。已验证的 PC 1.1 EXE 的 SHA-256 为 `61488C6EF13953B92F3B4FAD6E66C3A54D7E0285EB222A0CFF08BC519948A22A`。其他 EXE、实体手柄震动、比赛内驾驶及 DirectInput 热插拔仍需验证。
+You need Windows, the Visual Studio 2022 x86 C++ tools, the Windows SDK, CMake 3.20 or later, Ninja, and Python 3. The scripts look for CMake and Ninja in Visual Studio and on `PATH`.
 
-## 构建与测试
-
-使用 Windows、Visual Studio 2022 的 x86 C++ 工具和 Windows SDK、CMake 3.20 以上版本、Ninja 及 Python 3。脚本会查找 Visual Studio 的 CMake 和 Ninja，也可通过 PATH 提供。脚本通过 `VSINSTALLDIR` 或 `vswhere` 查找 Visual Studio，可设置 `NFSTR_VS` 指定安装目录。默认使用 MSVC。如需 Clang，请将 `NFSTR_LLVM` 设为包含 `bin\clang++.exe` 的目录。也可用 `git config --local nfstr.vs "<VS 目录>"` 和 `git config --local nfstr.llvm "<LLVM 目录>"` 在本地保存路径。环境变量优先。
+The build script finds Visual Studio through `VSINSTALLDIR` or `vswhere`. Set `NFSTR_VS` to select a specific installation. MSVC is the default compiler. To use Clang, set `NFSTR_LLVM` to the folder containing `bin\clang++.exe`. You can also store these paths in the checkout with `git config --local nfstr.vs "<VS folder>"` and `git config --local nfstr.llvm "<LLVM folder>"`. Environment variables take precedence.
 
 ```powershell
 .\scripts\build.cmd
@@ -49,16 +45,18 @@ py -3 .\tools\inspect-input-bindings.py $body
 .\scripts\package.ps1
 ```
 
-构建输出在 `build\bin`。测试覆盖 ASI 加载与重复初始化、手柄切换、保存来源判断及存档解析。打包脚本会重新构建、运行测试，并在 `dist` 生成 ZIP。仅构建插件时也可在 x86 工具环境中运行 `cmake -S . -B build -G Ninja -DBUILD_TESTING=OFF` 和 `cmake --build build`。
+Build output goes to `build\bin`. Tests cover ASI loading and repeated initialization, compatibility at different load addresses, independent activation of each fix, controller switching, input map checks during saves, and profile parsing. The packaging script rebuilds the plugin, runs the tests, and creates a ZIP archive in `dist`.
 
-可用 `.\scripts\deploy.ps1 -GameDirectory "<游戏目录>"` 部署到指定测试副本，也可先设置 `NFSTR_GAME_DIR` 再运行 `.\scripts\deploy.ps1`。部署前会检查游戏是否已退出，备份旧插件和许可到本地 `research\runtime\deploy-backups`，只更新这两个文件。
+To build just the plugin, run `cmake -S . -B build -G Ninja -DBUILD_TESTING=OFF` followed by `cmake --build build` in an x86 developer shell.
 
-## 第三方组件
+To deploy to a test installation, run `.\scripts\deploy.ps1 -GameDirectory "<game folder>"` or set `NFSTR_GAME_DIR` and run `.\scripts\deploy.ps1`. The script checks that the game is closed, backs up the existing plugin and license to `research\runtime\deploy-backups`, and updates only those two files.
 
-插件静态链接 MinHook 1.3.4。源码来源和校验值见 `third_party/minhook/provenance.json`。下列许可适用于 MinHook 及其包含的反汇编组件，构建时会校验并提取完整原文。
+## Third-party components
+
+The plugin links statically against MinHook 1.3.4. See `third_party/minhook/provenance.json` for the source and checksums. The build verifies and extracts the complete license text below for MinHook and its bundled disassemblers.
 
 <details>
-<summary>MinHook 及 HDE 许可原文</summary>
+<summary>MinHook and HDE licenses</summary>
 
 ```text
 MinHook - The Minimalistic API Hooking Library for x64/x86

@@ -1,6 +1,8 @@
 #pragma once
 #include <cstring>
 
+namespace Game { struct Image; }
+
 namespace Input::Bindings {
 // Match live map identities, never action counts. An unregistered map may be
 // an edit copy, and a missing lookup must never block the game's normal save.
@@ -12,5 +14,5 @@ bool wrongBindingSource(const char* key, const void* source, Lookup lookup) noex
     return source == lookup("infantry") || source == lookup("air");
 }
 
-bool Install() noexcept;
+bool Install(const Game::Image& image) noexcept;
 } // namespace Input::Bindings

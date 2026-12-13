@@ -3,11 +3,12 @@
 #include "common/memory.h"
 #include "game/addresses.h"
 #include <MinHook.h>
-#include <cstring>
 
 namespace Input::Controller {
 namespace {
-using namespace Game::Addresses::Controller;
+using namespace Game::Rva::Controller;
+constexpr unsigned selectedOffset = 0x7C;
+uintptr_t base = 0;
 using Update = void(__thiscall*)(void*, float, DWORD);
 using Bytes = unsigned char*;
 Update original = nullptr;
@@ -18,15 +19,17 @@ T& field(void* object, unsigned offset) noexcept {
     return *reinterpret_cast<T*>(static_cast<Bytes>(object) + offset);
 }
 
-bool matches() noexcept {
+bool matches(const Game::Image& image) noexcept {
     constexpr BYTE prologue[]{0x55, 0x8b, 0xec, 0x83, 0xe4, 0xf8, 0x83, 0xec, 0x0c,
         0x53, 0x56, 0x8b, 0xf1, 0x83, 0x7e, 0x7c, 0x00};
-    BYTE actual[sizeof(prologue)]{};
     uintptr_t xUpdate{}, diUpdate{};
-    return Game::IsExecutable(tick) && Game::Read(tick, actual, sizeof(actual)) &&
-        std::memcmp(prologue, actual, sizeof(actual)) == 0 &&
-        Game::Read(xTable + 4, &xUpdate, sizeof(xUpdate)) && xUpdate == xPoll &&
-        Game::Read(directTable + 4, &diUpdate, sizeof(diUpdate)) && diUpdate == directPoll;
+    return image.matchesCode(tick, prologue) &&
+        image.readable(gamepad, selectedOffset + sizeof(void*)) &&
+        image.readable(manager, 3 * sizeof(void*)) && image.readable(managerTable, sizeof(void*)) &&
+        image.readable(xTable, 2 * sizeof(void*)) && image.readable(directTable, 2 * sizeof(void*)) &&
+        image.executable(xPoll, 1) && image.executable(directPoll, 1) &&
+        Game::Read(image.base + xTable + 4, &xUpdate, sizeof(xUpdate)) && xUpdate == image.base + xPoll &&
+        Game::Read(image.base + directTable + 4, &diUpdate, sizeof(diUpdate)) && diUpdate == image.base + directPoll;
 }
 
 struct Devices {
@@ -35,16 +38,16 @@ struct Devices {
     unsigned count = 0;
 
     bool collect() noexcept {
-        auto* mgr = reinterpret_cast<Bytes>(manager);
-        if (field<uintptr_t>(mgr, 0) != managerTable) return false;
+        auto* mgr = reinterpret_cast<Bytes>(base + manager);
+        if (field<uintptr_t>(mgr, 0) != base + managerTable) return false;
         auto* begin = field<Bytes*>(mgr, 4);
         auto* end = field<Bytes*>(mgr, 8);
         if (!begin || end < begin || end - begin > 64) return false;
         for (auto* it = begin; it != end; ++it) {
             if (!*it) continue;
             const auto type = field<uintptr_t>(*it, 0);
-            if (type == xTable) x = *it;
-            if (type == directTable && count < maxDirect) direct[count++] = *it;
+            if (type == base + xTable) x = *it;
+            if (type == base + directTable && count < maxDirect) direct[count++] = *it;
         }
         return x != nullptr;
     }
@@ -133,15 +136,16 @@ struct Router {
 
 Router router;
 void __fastcall update(void* pad, void*, float dt, DWORD flags) noexcept {
-    if (reinterpret_cast<uintptr_t>(pad) == gamepad) router.route(pad, dt, flags);
+    if (reinterpret_cast<uintptr_t>(pad) == base + gamepad) router.route(pad, dt, flags);
     original(pad, dt, flags);
 }
 } // namespace
 
-bool Install() noexcept {
-    auto* target = reinterpret_cast<void*>(tick);
-    return matches() &&
-        MH_CreateHook(target, reinterpret_cast<void*>(&update), reinterpret_cast<void**>(&original)) == MH_OK &&
+bool Install(const Game::Image& image) noexcept {
+    if (!matches(image)) return false;
+    base = image.base;
+    auto* target = reinterpret_cast<void*>(base + tick);
+    return MH_CreateHook(target, reinterpret_cast<void*>(&update), reinterpret_cast<void**>(&original)) == MH_OK &&
         MH_EnableHook(target) == MH_OK;
 }
 } // namespace Input::Controller

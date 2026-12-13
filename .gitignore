@@ -1,4 +1,4 @@
-# Only the project README and changelog are versioned documentation.
+# Only the project README is versioned. Keep the changelog local.
 /research/
 /docs/
 /worklog/
@@ -8,7 +8,6 @@
 *.txt
 *.pdf
 !/README.md
-!/CHANGELOG.md
 !/CMakeLists.txt
 
 # Local builds, installation backups, diagnostics and game profiles.

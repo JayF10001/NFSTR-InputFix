@@ -29,6 +29,7 @@ bool jumpsTo(const BYTE* site, HMODULE plugin) {
 int wmain(int argc, wchar_t** argv) {
     using namespace Game::Rva::Controller;
     using namespace Game::Rva::Bindings;
+    using namespace Game::Rva::Menu;
     CHECK(argc == 3);
     const std::wstring_view scenario(argv[2]);
     const auto image = Game::MainImage();
@@ -55,15 +56,40 @@ int wmain(int argc, wchar_t** argv) {
     const auto di = image.base + directPoll;
     std::memcpy(at(xTable + 4), &x, sizeof(x));
     std::memcpy(at(directTable + 4), &di, sizeof(di));
+    constexpr BYTE builder[]{0x83,0xec,0x60,0x53,0x55,0x8b,0x6c,0x24,0x6c,0x33,0xdb,0x56,0x57};
+    constexpr BYTE event[]{0x81,0xec,0x9c,0,0,0,0x53,0x56,0x8b,0xb4,0x24,0xa8,0,0,0,0x8b,0x46,0x18};
+    constexpr BYTE menuCall[]{0xe8,0xe9,0xaa,0xff,0xff,0x83,0xc4,0x08,0x39,0x5c,0x24,0x38};
+    constexpr uintptr_t tables[][2] = {
+        {entryTable, entryType}, {treeTable, 0x1f3dea0}, {submenuTable, 0x1f3de40},
+        {toggleTable, 0x1f3df70}, {mapTable, 0x1e7f150}, {groupTable, 0x1e7f020},
+        {keyTable, 0x1e7f920}, {padTable, 0x1e7f830}
+    };
+    for (auto& table : tables) {
+        const auto type = image.base + table[1];
+        std::memcpy(at(table[0]), &type, sizeof(type));
+        CHECK(protect(at(table[1]), PAGE_EXECUTE_READ));
+    }
+    std::memcpy(at(buildTree), builder, sizeof(builder));
+    std::memcpy(at(dispatch), event, sizeof(event));
+    std::memcpy(at(buildItemCall), menuCall, sizeof(menuCall));
+    if (scenario == L"photo") *at(0x568f4b) = 0xe9;
+    if (scenario == L"menu" || scenario == L"neither") at(buildTree)[8] ^= 1;
+    if (scenario == L"event") at(dispatch)[11] ^= 1;
+    if (scenario == L"slot") at(keyTable)[0] ^= 1;
+    if (scenario == L"menu_call") at(buildItemCall)[1] ^= 1;
 
     const bool controller = scenario != L"tick" && scenario != L"vtable" && scenario != L"neither";
-    const bool bindings = scenario == L"relocated" || scenario == L"tick" || scenario == L"vtable";
+    const bool bindings = scenario != L"call" && scenario != L"key" && scenario != L"lookup" &&
+        scenario != L"inaccessible" && scenario != L"neither";
+    const bool menu = bindings && scenario != L"menu" && scenario != L"menu_call" &&
+        scenario != L"event" && scenario != L"slot";
     if (scenario == L"tick" || scenario == L"neither") at(tick)[15] ^= 1;
     if (scenario == L"vtable") at(directTable + 4)[0] ^= 1;
     if (scenario == L"call" || scenario == L"neither") at(regularSaveReturn)[1] ^= 1;
     if (scenario == L"key") at(vehicleName)[14] = 'X';
     if (scenario == L"inaccessible") CHECK(protect(at(mappingManager), PAGE_NOACCESS));
-    for (auto site : {tick, xPoll, directPoll, saveAddress, regularSaveReturn, lookupAddress}) {
+    for (auto site : {tick, xPoll, directPoll, saveAddress, regularSaveReturn, lookupAddress,
+                      buildTree, buildItemCall, dispatch}) {
         if (site != lookupAddress || scenario != L"lookup") CHECK(protect(at(site), PAGE_EXECUTE_READ));
     }
 
@@ -75,8 +101,11 @@ int wmain(int argc, wchar_t** argv) {
     initialize();
     const auto deadline = GetTickCount64() + 5000;
     while (state() == 1 && GetTickCount64() < deadline) Sleep(10);
-    CHECK(state() == (controller && bindings ? 2 : 3));
+    CHECK(state() == (controller && bindings && menu ? 2 : 3));
     CHECK(controller ? jumpsTo(at(tick), plugin) : !std::memcmp(at(tick), update, 5));
     CHECK(bindings ? jumpsTo(at(saveAddress), plugin) : !std::memcmp(at(saveAddress), save, sizeof(save)));
-    std::printf("PASS: base=%p controller=%d bindings=%d\n", at(0), controller, bindings);
+    CHECK(menu ? jumpsTo(at(buildTree), plugin) : !std::memcmp(at(buildTree), builder, 5));
+    CHECK(menu ? jumpsTo(at(dispatch), plugin) : !std::memcmp(at(dispatch), event, 5));
+    if (scenario == L"photo") CHECK(*at(0x568f4b) == 0xe9);
+    std::printf("PASS: base=%p controller=%d bindings=%d menu=%d\n", at(0), controller, bindings, menu);
 }

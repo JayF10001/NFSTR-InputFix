@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(NFSTR_InputFix VERSION 0.2.3 LANGUAGES C CXX)
+project(NFSTR_InputFix VERSION 0.3.0 LANGUAGES C CXX)
 
 if(NOT WIN32 OR NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
     message(FATAL_ERROR "NFSTR Input Fix requires a Windows x86 toolchain.")
@@ -23,6 +23,7 @@ add_library(NFSTR_input SHARED
     src/exports.def
     src/controller/router.cpp
     src/bindings/binding_guard.cpp
+    src/menu/controls.cpp
     src/common/memory.cpp
 )
 target_include_directories(NFSTR_input PRIVATE src)
@@ -57,11 +58,11 @@ if(BUILD_TESTING)
     add_executable(compatibility_host tests/compatibility.cpp src/common/memory.cpp)
     target_include_directories(compatibility_host PRIVATE src)
     target_link_options(compatibility_host PRIVATE "LINKER:/BASE:0x10000000")
-    foreach(scenario IN ITEMS relocated tick vtable lookup call key inaccessible neither)
+    foreach(scenario IN ITEMS relocated tick vtable lookup call key inaccessible menu menu_call event slot photo neither)
         add_test(NAME input_compat_${scenario}
             COMMAND compatibility_host "$<TARGET_FILE:NFSTR_input>" ${scenario})
     endforeach()
-    foreach(test IN ITEMS selection bindings)
+    foreach(test IN ITEMS selection bindings controls)
         add_executable(${test}_tests tests/${test}.cpp)
         target_include_directories(${test}_tests PRIVATE src)
         add_test(NAME input_${test} COMMAND ${test}_tests)

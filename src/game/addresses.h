@@ -21,4 +21,20 @@ inline constexpr uintptr_t mappingManager = 0x024922C8;
 inline constexpr uintptr_t vehicleName = 0x020832F4;
 inline constexpr uintptr_t regularSaveReturn = 0x00B972D7;
 } // namespace Bindings
+
+namespace Menu {
+inline constexpr uintptr_t buildTree = 0x0056E390;
+inline constexpr uintptr_t buildItemCall = 0x0056E402;
+inline constexpr uintptr_t dispatch = 0x00ad3380;
+inline constexpr uintptr_t entryTable = 0x021AE60C;
+inline constexpr uintptr_t entryType = 0x01F3DE00;
+inline constexpr uintptr_t submenuTable = 0x021ae614;
+inline constexpr uintptr_t treeTable = 0x021ae61c;
+inline constexpr uintptr_t toggleTable = 0x021aedcc;
+inline constexpr uintptr_t mapTable = 0x021658a0;
+inline constexpr uintptr_t groupTable = 0x0216572c;
+inline constexpr uintptr_t keyTable = 0x021657b4;
+inline constexpr uintptr_t padTable = 0x0216579c;
+inline constexpr uintptr_t profile = 0x0248b528;
+} // namespace Menu
 } // namespace Game::Rva

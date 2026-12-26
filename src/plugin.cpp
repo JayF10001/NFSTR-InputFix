@@ -1,5 +1,6 @@
 #include "controller/router.h"
 #include "bindings/binding_guard.h"
+#include "menu/controls.h"
 #include "common/memory.h"
 #include "game/addresses.h"
 #include <windows.h>
@@ -11,7 +12,8 @@ volatile LONG status = 0;
 
 DWORD WINAPI start(void*) noexcept {
     const auto image = Game::MainImage();
-    if (!image.contains(Game::Rva::Controller::tick, 1) &&
+    if (!image.contains(Game::Rva::Menu::buildTree, 1) &&
+        !image.contains(Game::Rva::Controller::tick, 1) &&
         !image.contains(Game::Rva::Bindings::saveAddress, 1)) {
         InterlockedExchange(&status, 2);
         return 0;
@@ -19,7 +21,8 @@ DWORD WINAPI start(void*) noexcept {
     const bool initialized = MH_Initialize() == MH_OK;
     const bool ready = initialized && Input::Controller::Install(image);
     const bool guarded = initialized && Input::Bindings::Install(image);
-    InterlockedExchange(&status, ready && guarded ? 2 : 3);
+    const bool menu = guarded && Input::Menu::Install(image);
+    InterlockedExchange(&status, ready && guarded && menu ? 2 : 3);
     return 0;
 }
 } // namespace

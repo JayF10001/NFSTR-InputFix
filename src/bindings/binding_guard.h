@@ -14,9 +14,7 @@ bool wrongBindingSource(const char* key, const void* source, Lookup lookup) noex
     return source == lookup("infantry") || source == lookup("air");
 }
 
-// The pause menu edits the registered map while driving. The front end's
-// separate edit reference can be null or point at an unrelated template.
+// A running race holds references into this particular map.
 const void* vehicleMap() noexcept;
-void serializeVehicleMap(const void* map) noexcept;
 bool Install(const Game::Image& image) noexcept;
 } // namespace Input::Bindings

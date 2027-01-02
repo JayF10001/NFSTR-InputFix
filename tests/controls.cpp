@@ -1,4 +1,4 @@
-#include "menu/choices.h"
+#include "menu/assets.h"
 #include <cstdio>
 #include <initializer_list>
 
@@ -24,38 +24,50 @@ int main() {
     item.visibilityKey ^= 1;
     item.label = nullptr;
     CHECK(!isControls(item, 123));
+    item.label = reinterpret_cast<const char*>(1);
+    CHECK(!isControls(item, 123));
     for (const char* other : {"ID_OPTIONS_DISPLAY", "ID_OPTIONS_ACCOUNT_MANAGEMENT",
                               "ID_AUTOLOGHUD_HEADER", "ID_SETTINGS_GAMEPLAY_DIFFICULTY",
                               "ID_SETTINGS_GAMEPLAY_CONTROLS_EXTRA"}) {
         item.label = other;
         CHECK(!isControls(item, 123));
     }
-    unsigned row{}, option{};
-    CHECK(parseOption("IFX.23008", row, option) && row == 23 && option == 8);
-    for (const char* invalid : {"", "IFX", "IFX.0", "IFX.24000", "IFX.00128", "IFX.00000x",
-                                "IFX.01-01", "ID_MENU_SETTINGS"}) CHECK(!parseOption(invalid, row, option));
-    CHECK(!parseOption(nullptr, row, option));
-    uint32_t k = 37, other = 37;
-    CHECK(matchesSlot({&k, 37}, {&k, 37}));
-    CHECK(!matchesSlot({&k, 37}, {&k, 38}));
-    CHECK(!matchesSlot({&k, 37}, {&other, 37}));
-    CHECK(!matchesSlot({}, {}));
+    int current{}, replacement{};
+    CHECK(keepDrivingMap(&current, &current));
+    CHECK(!keepDrivingMap(&current, &replacement));
+    CHECK(!keepDrivingMap(&current, nullptr));
+    CHECK(!keepDrivingMap(nullptr, nullptr));
 
-    const auto validChoices = [](const auto& list, unsigned current, unsigned expected) {
-        bool seen[256]{};
-        unsigned count = 0;
-        bool valid = true;
-        choices(list, current, [&](Choice c) {
-            if (!c.label || !*c.label || c.code > 255 || seen[c.code] || (!count && c.code != current)) valid = false;
-            else seen[c.code] = true;
-            ++count;
-        });
-        return valid && count == expected;
-    };
-    for (auto c : keys) CHECK(validChoices(keys, c.code, std::size(keys)));
-    CHECK(validChoices(keys, 0, std::size(keys) + 1));
-    CHECK(validChoices(keys, 255, std::size(keys) + 1));
-    CHECK(validChoices(buttons, 15, std::size(buttons)));
-    CHECK(validChoices(axes, 0, std::size(axes)));
-    std::puts("PASS: Controls gate, option rotation, event bounds and stale bindings.");
+    Graph graph{};
+    Node node{{123, 0, 0, "PauseScreen"}, &graph};
+    List<Node*, 1> nodes{1, {&node}};
+    graph.nodes = nodes.items;
+    CHECK(findNode(&graph, "PauseScreen", 123) == &node);
+    CHECK(!findNode(&graph, "PauseScreen", 124));
+    CHECK(!findNode(&graph, "Pause", 123));
+    node.graph = nullptr;
+    CHECK(!findNode(&graph, "PauseScreen", 123));
+    node.graph = &graph;
+    nodes.count = 257;
+    CHECK(!findNode(&graph, "PauseScreen", 123));
+    CHECK(!named(reinterpret_cast<const char*>(1), "invalid"));
+
+    // ControllerConfig ends at 0xe4c. On a second front-end load the word
+    // before the empty array at 0xe50 is not necessarily zero.
+    uint32_t words[]{0, 0, 0, 0x34d13054, 0, 2, 100, 200};
+    auto rebase = [](uint32_t& value) { value += 10; return true; };
+    CHECK(linkArrays(words, 3, 8, rebase));
+    CHECK(words[3] == 0x34d13054 && words[4] == 0 && words[5] == 2);
+    CHECK(words[6] == 110 && words[7] == 210);
+    CHECK(!linkArrays(words, 4, 7, rebase));
+    CHECK(!linkArrays(words, 3, 3, rebase));
+    CHECK(!linkArrays(words, 4, 8, [](uint32_t&) { return false; }));
+    CHECK(linkArrays(words, 4, 8, rebase));
+    CHECK(words[6] == 120 && words[7] == 220);
+
+    ControlsAssets resources;
+    Pause pause{&graph};
+    CHECK(!resources.capture(0x400000, &graph) && !resources.available());
+    CHECK(!resources.prepare(&graph, pause) && !pause.graph);
+    std::puts("PASS: Controls gate, graph ownership, malformed assets and driving map lifetime.");
 }

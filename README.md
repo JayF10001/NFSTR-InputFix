@@ -1,9 +1,14 @@
 # NFS The Run Input Fix
 
-`NFSTR_input.asi` is a 32-bit Windows plugin for *Need for Speed: The Run* PC 1.1. It provides two fixes.
+`NFSTR_input.asi` is a 32-bit Windows plugin for *Need for Speed: The Run* PC 1.1.
 
 - **Automatic controller switching.** Press a button, move a stick, or squeeze a trigger on the controller you want to use. If the active controller disconnects, the plugin switches to an available one.
 - **Key binding protection.** The game can overwrite vehicle controls with bindings from a different input map. The plugin blocks that write while allowing the game to save progress and intentional binding changes. It never edits save files directly.
+- **In-race remapping.** Pause a race and open **Controls** to use the same device list and binding screen as in the main menu. When prompted for a new key, pressing Esc assigns Esc to the action.
+- **Keyboard hold recovery.** A release and a second press of the same key between samples now preserve the hold on the next frame. New input takes priority.
+- **Challenge Series navigation.** Esc can go back without triggering an Autolog connection from the pack or event list. The global Tab shortcut is unchanged.
+
+Version 4.0.0 includes ChallengeOffline. Disable the separate NFSTR.ChallengeOffline.asi and keyboard diagnostic plugin before testing. The two new fixes have been tested offline. In-game verification is pending.
 
 ## Installation and removal
 

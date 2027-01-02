@@ -1,4 +1,5 @@
 #include "controller/router.h"
+#include "keyboard/held.h"
 #include "bindings/binding_guard.h"
 #include "menu/controls.h"
 #include "common/memory.h"
@@ -22,7 +23,8 @@ DWORD WINAPI start(void*) noexcept {
     const bool ready = initialized && Input::Controller::Install(image);
     const bool guarded = initialized && Input::Bindings::Install(image);
     const bool menu = guarded && Input::Menu::Install(image);
-    InterlockedExchange(&status, ready && guarded && menu ? 2 : 3);
+    const bool keyboard = initialized && Input::Keyboard::Install(image);
+    InterlockedExchange(&status, ready && guarded && menu && keyboard ? 2 : 3);
     return 0;
 }
 } // namespace

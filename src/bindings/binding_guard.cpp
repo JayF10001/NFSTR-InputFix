@@ -43,12 +43,6 @@ const void* vehicleMap() noexcept {
     return findCurrentMap(reinterpret_cast<const char*>(base + vehicleName));
 }
 
-void serializeVehicleMap(const void* map) noexcept {
-    if (!map || map != vehicleMap()) return;
-    originalSave(reinterpret_cast<void*>(base + mappingManager), map,
-                 reinterpret_cast<const char*>(base + vehicleName));
-}
-
 bool Install(const Game::Image& image) noexcept {
     constexpr BYTE entry[]{0x81,0xec,0x0c,0x01,0,0,0x56,0x57,0x8d,0x4c,0x24,0x08};
     constexpr BYTE find[]{0x51,0x53,0x8b,0x5c,0x24,0x10,0x55,0x56,0x8b,0x71,0x0c,0x83,0xe6,0xfe};

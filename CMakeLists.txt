@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
-project(NFSTR_InputFix VERSION 0.3.0 LANGUAGES C CXX)
+project(NFSTR_InputFix VERSION 4.0.0 LANGUAGES C CXX RC)
+configure_file(src/version.rc.in version.rc @ONLY)
 
 if(NOT WIN32 OR NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
     message(FATAL_ERROR "NFSTR Input Fix requires a Windows x86 toolchain.")
@@ -20,10 +21,14 @@ target_include_directories(minhook PUBLIC third_party/minhook/include)
 
 add_library(NFSTR_input SHARED
     src/plugin.cpp
+    src/keyboard/held.cpp
+    src/menu/challenge.cpp
     src/exports.def
+    "${CMAKE_CURRENT_BINARY_DIR}/version.rc"
     src/controller/router.cpp
     src/bindings/binding_guard.cpp
     src/menu/controls.cpp
+    src/menu/assets.cpp
     src/common/memory.cpp
 )
 target_include_directories(NFSTR_input PRIVATE src)
@@ -58,15 +63,17 @@ if(BUILD_TESTING)
     add_executable(compatibility_host tests/compatibility.cpp src/common/memory.cpp)
     target_include_directories(compatibility_host PRIVATE src)
     target_link_options(compatibility_host PRIVATE "LINKER:/BASE:0x10000000")
-    foreach(scenario IN ITEMS relocated tick vtable lookup call key inaccessible menu menu_call event slot photo neither)
+    foreach(scenario IN ITEMS relocated keyboard tick vtable lookup call key inaccessible menu menu_call node bundle output reload reload_call return_call slot photo neither)
         add_test(NAME input_compat_${scenario}
             COMMAND compatibility_host "$<TARGET_FILE:NFSTR_input>" ${scenario})
     endforeach()
-    foreach(test IN ITEMS selection bindings controls)
+    foreach(test IN ITEMS selection bindings controls keyboard challenge)
         add_executable(${test}_tests tests/${test}.cpp)
         target_include_directories(${test}_tests PRIVATE src)
         add_test(NAME input_${test} COMMAND ${test}_tests)
     endforeach()
+    target_sources(challenge_tests PRIVATE src/menu/challenge.cpp src/menu/assets.cpp src/common/memory.cpp)
+    target_sources(controls_tests PRIVATE src/menu/assets.cpp src/common/memory.cpp)
     find_program(PY_LAUNCHER NAMES py)
     if(PY_LAUNCHER)
         add_test(NAME input_profile COMMAND "${PY_LAUNCHER}" -3 "${CMAKE_CURRENT_SOURCE_DIR}/tests/profile.py")
